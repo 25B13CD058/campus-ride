@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Phone, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { AdityaLogoPlaceholder } from '../components/AdityaLogoPlaceholder';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { api } from '../api/client';
 import { ROLE_HOME, useAuth } from '../context/AuthContext';
 
 const IS_DEV = import.meta.env.DEV;
@@ -21,10 +22,27 @@ const DEMO_ACCOUNTS = IS_DEV
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState(IS_DEV ? 'supervisor@adityauniversity.edu' : '');
-  const [password, setPassword] = useState(IS_DEV ? 'Supervisor@123' : '');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [backendDemoMode, setBackendDemoMode] = useState(null);
+
+  useEffect(() => {
+    if (!IS_DEV) return;
+    let active = true;
+    api
+      .get('/api/public/info')
+      .then((info) => {
+        if (active) setBackendDemoMode(Boolean(info?.demo_mode));
+      })
+      .catch(() => {
+        if (active) setBackendDemoMode(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -113,7 +131,7 @@ export function LoginPage() {
               </Button>
             </form>
 
-            {IS_DEV && (
+            {IS_DEV && backendDemoMode === true && (
               <div className="mt-7 pt-6 border-t border-[#EAE8E0]">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#777C75]">
@@ -142,6 +160,15 @@ export function LoginPage() {
                 </div>
                 <p className="text-[11px] text-[#777C75] mt-3">
                   Demo driver for <strong>FULL bus (50/50)</strong> scenario: <span className="font-mono text-[#344638]">ramesh.g@adityauniversity.edu</span> / <span className="font-mono">Driver@123</span>.
+                </p>
+              </div>
+            )}
+
+            {IS_DEV && backendDemoMode === false && (
+              <div className="mt-7 pt-5 border-t border-[#EAE8E0] text-[11.5px] text-[#777C75] leading-relaxed">
+                <div className="font-semibold text-[#252923] mb-1">Local Seed Quick-Login Disabled</div>
+                <p>
+                  This backend is running with <span className="font-mono">DEMO_MODE=false</span> (e.g. isolated Neon <span className="font-mono">demo</span> branch). Enter your account email and password from <span className="font-mono text-[#344638]">backend/.env.demo-credentials.local</span> or <span className="font-mono text-[#344638]">backend/.env.supervisor.local</span>.
                 </p>
               </div>
             )}
