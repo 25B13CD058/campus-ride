@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #F6F4EE;
+  --bg-surface: #FFFDF8;
+  --color-olive: #344638;
+  --color-olive-hover: #29382C;
+  --color-charcoal: #252923;
+  --color-gold: #B59A61;
+  --color-sage: #E5EAE1;
+  --color-burgundy: #773F45;
+  --color-secondary-grey: #777C75;
+  --color-border: #DEDCD3;
+  --color-success: #477653;
+  --color-warning: #B58A3B;
+  --color-error: #A34747;
+}
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--color-charcoal);
+  }
+
+  h1, h2 {
+    font-family: 'Playfair Display', Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  * {
+    border-color: var(--color-border);
+  }
+}
+
+/* Custom restrained scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CECCC2;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B4B1A5;
+}
+
+/* Leaflet institutional overrides */
+.leaflet-container {
+  font-family: 'Inter', sans-serif !important;
+  background-color: #EFECE3 !important;
+  z-index: 1;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #FFFDF8 !important;
+  color: #252923 !important;
+  border: 1px solid #DEDCD3;
+  border-radius: 6px !important;
+  box-shadow: 0 4px 12px rgba(37, 41, 35, 0.08) !important;
+}
+
+.leaflet-popup-tip {
+  background: #FFFDF8 !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
