@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bus, Navigation, Radio, Wrench } from 'lucide-react';
-import { api, formatDateTime } from '../../api/client';
+import { api, formatDateTime, getWebSocketUrl } from '../../api/client';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge, StatusBadge } from '../../components/ui/Badge';
@@ -40,10 +40,9 @@ export function SupervisorDashboard() {
 
   useEffect(() => {
     load();
-    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
     let ws;
     try {
-      ws = new WebSocket(`${proto}://${window.location.host}/ws/fleet`);
+      ws = new WebSocket(getWebSocketUrl('/ws/fleet'));
       ws.onmessage = () => load();
     } catch { /* ignore if ws unavailable */ }
     return () => { if (ws) ws.close(); };

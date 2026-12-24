@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import get_current_user
-from app.config import UNIVERSITY_NAME
+from app.config import DEMO_MODE, UNIVERSITY_NAME
 from app.database import get_db
 from app.models import DepartmentSetting, Driver, Notification, Route, RouteStop, Vehicle
 from app.services.gps_monitoring_service import gps_freshness
@@ -26,9 +26,10 @@ def public_info(db: Session = Depends(get_db)):
     settings = {s.key: s.value for s in db.query(DepartmentSetting).all()}
     return {
         "university_name": UNIVERSITY_NAME,
+        "demo_mode": DEMO_MODE,
         "control_room_phone": settings.get("control_room_phone", "+91 884 238 1100"),
         "emergency_helpline": settings.get("emergency_helpline", "+91 884 238 1199"),
-        "demo_notice": "Aditya University demo dataset active. Official university logo asset placeholder displayed.",
+        "demo_notice": "Aditya University demo dataset active." if DEMO_MODE else None,
     }
 
 

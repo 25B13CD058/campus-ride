@@ -1,6 +1,25 @@
 const TOKEN_KEY = 'campusride_token';
 const USER_KEY = 'campusride_user';
 
+// Uses VITE_API_URL in split deployments (e.g., Vercel -> Render).
+// Falls back to empty string for local Vite proxy and single-origin FastAPI serving.
+export const API_BASE_URL = (import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+export function resolveApiUrl(path) {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+export function getWebSocketUrl(wsPath = '/ws/fleet') {
+  const normalizedPath = wsPath.startsWith('/') ? wsPath : `/${wsPath}`;
+  if (API_BASE_URL) {
+    const wsBase = API_BASE_URL.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://');
+    return `${wsBase}${normalizedPath}`;
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${proto}://${window.location.host}${normalizedPath}`;
+}
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -40,7 +59,7 @@ export async function apiRequest(path, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(path, {
+  const response = await fetch(resolveApiUrl(path), {
     ...options,
     headers,
     body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body,
