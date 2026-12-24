@@ -37,9 +37,11 @@ def _parse_bool(raw: str | None, default: bool) -> bool:
 
 
 def _normalize_database_url(raw_url: str) -> str:
-    # Normalize legacy PaaS postgres:// scheme for SQLAlchemy 2.x compatibility
+    # Normalize legacy PaaS postgres:// scheme and bind explicit psycopg2 driver for SQLAlchemy 2.1+
     if raw_url.startswith("postgres://"):
-        return raw_url.replace("postgres://", "postgresql://", 1)
+        raw_url = raw_url.replace("postgres://", "postgresql://", 1)
+    if raw_url.startswith("postgresql://"):
+        return raw_url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return raw_url
 
 
