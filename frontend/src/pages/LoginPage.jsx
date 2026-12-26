@@ -5,7 +5,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { AdityaLogoPlaceholder } from '../components/AdityaLogoPlaceholder';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { api } from '../api/client';
+import { api, wakeBackend } from '../api/client';
 import { ROLE_HOME, useAuth } from '../context/AuthContext';
 
 const IS_DEV = import.meta.env.DEV;
@@ -27,6 +27,23 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [backendDemoMode, setBackendDemoMode] = useState(null);
+  const [serverWaking, setServerWaking] = useState(false);
+
+  // Pre-warm sleeping free-tier backend while user types credentials
+  useEffect(() => {
+    let active = true;
+    const hintTimer = setTimeout(() => {
+      if (active) setServerWaking(true);
+    }, 2500);
+    wakeBackend(60000).finally(() => {
+      clearTimeout(hintTimer);
+      if (active) setServerWaking(false);
+    });
+    return () => {
+      active = false;
+      clearTimeout(hintTimer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!IS_DEV) return;
@@ -115,6 +132,12 @@ export function LoginPage() {
             <p className="text-[13.5px] text-[#777C75] mt-1 mb-6">
               Access your authorised Aditya University transportation portal.
             </p>
+
+            {serverWaking && !error && (
+              <div className="mb-5 px-3.5 py-2.5 rounded-[6px] bg-[#F4EFE1] border border-[#DFD2B0] text-[12.5px] text-[#6E5727]">
+                Starting CampusRide server… first load after inactivity may take ~30 seconds.
+              </div>
+            )}
 
             {error && (
               <div className="mb-5 px-3.5 py-2.5 rounded-[6px] bg-[#FBF3F3] border border-[#DFC0C0] text-[13px] text-[#8C3737]">

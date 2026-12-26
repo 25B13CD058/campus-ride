@@ -51,7 +51,40 @@ export class ApiError extends Error {
   }
 }
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+function isNetworkFailure(err) {
+  if (!err) return false;
+  if (err.name === 'TypeError') return true;
+  const msg = String(err.message || '').toLowerCase();
+  return msg.includes('load failed') || msg.includes('failed to fetch') || msg.includes('networkerror');
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function wakeBackend(timeoutMs = 60000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(resolveApiUrl('/api/health'), {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function apiRequest(path, options = {}) {
+  const isLogin = path.includes('/api/auth/login');
+  const allowRetry = isLogin && !options._retried;
+
   const token = getToken();
   const headers = {
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -59,13 +92,36 @@ export async function apiRequest(path, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(resolveApiUrl(path), {
-    ...options,
-    headers,
-    body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body,
-  });
+  let response;
+  try {
+    response = await fetch(resolveApiUrl(path), {
+      ...options,
+      headers,
+      body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body,
+    });
+  } catch (err) {
+    if (allowRetry && isNetworkFailure(err)) {
+      await wakeBackend(45000);
+      await sleep(1000);
+      return apiRequest(path, { ...options, _retried: true });
+    }
+    if (isNetworkFailure(err)) {
+      throw new ApiError(
+        'CampusRide server is waking up or temporarily unreachable. Please wait 20–30 seconds and try again.',
+        0,
+        null
+      );
+    }
+    throw err;
+  }
 
-  if (response.status === 401 && !path.includes('/api/auth/login')) {
+  if (allowRetry && TRANSIENT_STATUSES.has(response.status)) {
+    await wakeBackend(45000);
+    await sleep(1000);
+    return apiRequest(path, { ...options, _retried: true });
+  }
+
+  if (response.status === 401 && !isLogin) {
     clearAuth();
     window.dispatchEvent(new CustomEvent('campusride:unauthorized'));
   }
@@ -82,9 +138,14 @@ export async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     let message = 'Request failed. Please try again.';
-    if (data?.detail) {
+    if (TRANSIENT_STATUSES.has(response.status)) {
+      message = 'CampusRide server is waking up from sleep. Please wait 20–30 seconds and try again.';
+    } else if (data?.detail) {
       if (typeof data.detail === 'string') {
-        message = data.detail;
+        // Avoid dumping raw HTML error pages into the UI banner
+        message = data.detail.trim().startsWith('<')
+          ? 'Server returned an unexpected response. Please try again in a moment.'
+          : data.detail;
       } else if (Array.isArray(data.detail)) {
         message = data.detail.map((e) => `${e.loc?.slice(-1)[0] || 'field'}: ${e.msg}`).join('; ');
       }
